@@ -3,7 +3,7 @@
 -- the Claude Code identity line as its own block, which is the system prefix.
 
 local epoch_ms = require("claude_oauth.rfc3339")
-local sha256 = require("claude_oauth.sha256")
+local challenge = require("claude_oauth.pkce")
 
 local SLUG = "claude"
 local DISPLAY_NAME = "Claude subscription"
@@ -66,16 +66,16 @@ local function value_of(value)
   return (type(value) == "string" or type(value) == "number") and value or nil
 end
 
--- Returns a random verifier and its S256 challenge in base64url.
+-- Returns a random verifier and its S256 challenge.
 local function pkce()
   local bytes, err = maki.fs.read_bytes("/dev/urandom", { len = 32 })
   if not bytes then
     return nil, "cannot read /dev/urandom: " .. tostring(err)
   end
-  local raw = buffer.tostring(bytes)
-  return (raw:gsub(".", function(c)
+  local verifier = buffer.tostring(bytes):gsub(".", function(c)
     return ("%02x"):format(c:byte())
-  end)), (maki.base64.encode(raw):gsub("+", "-"):gsub("/", "_"):gsub("=", ""))
+  end)
+  return verifier, challenge(verifier)
 end
 
 -- Posts to the token endpoint and stores what it grants.

@@ -41,6 +41,7 @@ The tests need a Lua 5.4 interpreter and stub maki:
 
 ```
 lua tests/sha256_test.lua
+lua tests/pkce_test.lua
 lua tests/usage_test.lua
 ```
 
