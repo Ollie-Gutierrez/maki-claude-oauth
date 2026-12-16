@@ -1,12 +1,23 @@
 -- Run with `lua tests/pkce_test.lua`. Challenges from Python's hashlib and
 -- base64.urlsafe_b64encode.
-bit32 = bit32 or {
-  band = function(a, b) return a & b & 0xFFFFFFFF end,
-  bxor = function(a, b, c) return (a ~ b ~ (c or 0)) & 0xFFFFFFFF end,
-  bnot = function(a) return (~a) & 0xFFFFFFFF end,
-  rshift = function(a, n) return (a >> n) & 0xFFFFFFFF end,
-  rrotate = function(a, n) return ((a >> n) | (a << (32 - n))) & 0xFFFFFFFF end,
-}
+bit32 = bit32
+  or {
+    band = function(a, b)
+      return a & b & 0xFFFFFFFF
+    end,
+    bxor = function(a, b, c)
+      return (a ~ b ~ (c or 0)) & 0xFFFFFFFF
+    end,
+    bnot = function(a)
+      return ~a & 0xFFFFFFFF
+    end,
+    rshift = function(a, n)
+      return (a >> n) & 0xFFFFFFFF
+    end,
+    rrotate = function(a, n)
+      return ((a >> n) | (a << (32 - n))) & 0xFFFFFFFF
+    end,
+  }
 package.path = "lua/?.lua;" .. package.path
 local challenge = require("claude_oauth.pkce")
 

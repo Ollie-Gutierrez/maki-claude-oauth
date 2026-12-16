@@ -1,52 +1,84 @@
 # maki-claude-oauth
 
-Use a Claude Pro or Max subscription in [maki](https://github.com/tontinton/maki) over the Claude Code OAuth flow. The package adds a `claude` provider that logs in the same way Claude Code does. A subscription token is accepted when the system prompt opens with the Claude Code identity line as its own block, which maki sends as the provider's system prefix.
+[![CI](https://github.com/Ollie-Gutierrez/maki-claude-oauth/actions/workflows/ci.yml/badge.svg)](https://github.com/Ollie-Gutierrez/maki-claude-oauth/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![maki >= 0.7.0](https://img.shields.io/badge/maki-%3E%3D%200.7.0-6366F1)](https://github.com/tontinton/maki)
+[![Pure Lua](https://img.shields.io/badge/Lua-pure-2C2D72)](https://www.lua.org/)
 
-Pure Lua: no Claude Code CLI, no Python, Node or openssl.
+Use a Claude Pro or Max subscription directly in [maki](https://github.com/tontinton/maki) over the Claude Code OAuth flow—pure Lua, with no Claude Code CLI, Python, Node.js, or `openssl` required.
 
 ## Requirements
 
-- maki 0.7.0 or newer
+- maki `0.7.0` or newer
 - A Claude Pro or Max subscription
-- Linux or macOS (`/dev/urandom` for the login's PKCE pair)
+- Linux or macOS (`/dev/urandom` is read for the PKCE verifier during login)
 
 ## Install
 
-```
-maki.pack.add({ "https://github.com/Ollie-Gutierrez/maki-claude-oauth" })
-```
+Add the plugin to `~/.config/maki/init.lua`:
 
-or clone and symlink it into `<maki-data>/site/pack/<group>/start/maki-claude-oauth/`. Then:
-
-```
-maki auth login claude
+```lua
+maki.pack.add({
+  { src = "https://github.com/Ollie-Gutierrez/maki-claude-oauth", version = "master" },
+})
 ```
 
-Login opens the browser. Approve the request, copy the code the page shows, and paste it into the terminal. maki stores the tokens with mode 0600 and the plugin refreshes them on its own. Pick a model with `/model` under the `claude/` prefix. Like Claude Code, a model with a 1M context window is offered only with it, for example `claude/claude-opus-5-5-1m`.
+Or install manually by cloning or symlinking into `<maki-data>/site/pack/<group>/start/maki-claude-oauth/` (typically `~/.local/share/maki/site/pack/<group>/start/maki-claude-oauth/`).
 
-- `maki auth logout claude` removes the stored tokens.
-- `/usage` shows the subscription's session and weekly windows, read the same way maki's own Anthropic provider reads them.
+## Usage
 
-## Not included: the billing header
+1. Authenticate from your terminal:
 
-[pi-anthropic-auth](https://github.com/gotgenes/pi-anthropic-auth) also sends an `x-anthropic-billing-header` system block that is hashed from each request's first user message. Maki's provider API offers no way to change the body of an `anthropic` codec request, so a pure Lua plugin cannot add it. Reports differ on whether it is required: this plugin's Lua is [bzzimmy/maki-claude](https://github.com/bzzimmy/maki-claude), whose author verified plan usage without it. If a request fails with `You're out of extra usage.` or usage is not drawing on your plan, that header is the reason, and adding it needs a loopback proxy outside Lua.
+   ```sh
+   maki auth login claude
+   ```
+
+   Your browser opens the Claude authorization page. Approve access, copy the `code#state` value shown on the callback page, and paste it into the terminal prompt.
+
+2. Select a model inside maki with `/model` under the `claude/` prefix (for example `claude/claude-sonnet-4-6` or `claude/claude-opus-4-6-1m`). Models with a 1M context window are exposed with the `-1m` suffix so maki enables the long-context header.
+
+3. Check your subscription's rolling session and weekly limits anytime with `/usage`.
+
+4. To remove stored credentials:
+
+   ```sh
+   maki auth logout claude
+   ```
+
+## How it works
+
+- **OAuth & token refresh**: Generates a 256-bit random verifier from `/dev/urandom`, computes its SHA-256 S256 PKCE challenge in pure Lua (`lua/claude_oauth/`), and exchanges the authorization code at `api.anthropic.com/v1/oauth/token`. Maki stores tokens with mode `0600`, and the plugin refreshes expired tokens automatically.
+- **Request framing**: Registers the `claude` provider using maki's native `anthropic` codec with `system_prefix = "You are Claude Code, Anthropic's official CLI for Claude."`, which Anthropic requires as the opening system block for subscription OAuth tokens.
+- **Usage telemetry**: Queries `/api/oauth/usage` and maps session, weekly, model-scoped, and credit meters into maki's `/usage` format.
+
+### Note on the billing header
+
+[pi-anthropic-auth](https://github.com/gotgenes/pi-anthropic-auth) also prepends a per-request `x-anthropic-billing-header` system block derived from the first user message. Maki's provider API does not expose a body-rewriting hook for the `anthropic` codec, so a pure-Lua plugin omits that header (following [bzzimmy/maki-claude](https://github.com/bzzimmy/maki-claude)).
 
 ## Permissions
 
-`net` for the API, the model list and the token endpoint at `api.anthropic.com`, and `fs_read` for `/dev/urandom` at login.
+Declared in `plugin.toml`:
+
+- `net` (`net_hosts = ["api.anthropic.com"]`): OAuth token exchange/refresh, `/v1/models`, `/api/oauth/usage`, and `/v1/messages`.
+- `fs_read`: reads 32 bytes from `/dev/urandom` during `maki auth login claude`.
 
 ## Development
 
-The tests need a Lua 5.4 interpreter and stub maki:
+Enter the Nix dev shell (provides Lua 5.4, `stylua`, `luacheck`, `actionlint`, and `nixfmt`):
 
-```
+```sh
+nix develop
 lua tests/sha256_test.lua
 lua tests/pkce_test.lua
 lua tests/usage_test.lua
+stylua --check plugin/ lua/ tests/
+luacheck plugin/ lua/ tests/
 ```
 
-Not affiliated with or endorsed by Anthropic. Use it only with an account you are authorized to use.
+## Disclaimer
+
+Not affiliated with or endorsed by Anthropic. Use only with an account you are authorized to use.
 
 ## License
 
-MIT. The Lua provider started from [bzzimmy/maki-claude](https://github.com/bzzimmy/maki-claude).
+[MIT](LICENSE). Adapted from [bzzimmy/maki-claude](https://github.com/bzzimmy/maki-claude).

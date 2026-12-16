@@ -3,7 +3,7 @@
 -- the Claude Code identity line as its own block, which is the system prefix.
 
 local epoch_ms = require("claude_oauth.rfc3339")
-local challenge = require("claude_oauth.pkce")
+local pkce_challenge = require("claude_oauth.pkce")
 
 local SLUG = "claude"
 local DISPLAY_NAME = "Claude subscription"
@@ -45,6 +45,14 @@ local function request(url, opts)
   return maki.json.decode(res.body)
 end
 
+local function api_headers(ctx)
+  local headers = { ["anthropic-version"] = API_VERSION }
+  for name, value in pairs(ctx.headers) do
+    headers[name] = value
+  end
+  return headers
+end
+
 local function urlencode(value)
   return (value:gsub("[^%w%-_%.~]", function(c)
     return ("%%%02X"):format(c:byte())
@@ -75,7 +83,7 @@ local function pkce()
   local verifier = buffer.tostring(bytes):gsub(".", function(c)
     return ("%02x"):format(c:byte())
   end)
-  return verifier, challenge(verifier)
+  return verifier, pkce_challenge(verifier)
 end
 
 -- Posts to the token endpoint and stores what it grants.
@@ -127,11 +135,7 @@ end
 -- window is offered only with it, under the `-1m` id that makes maki ask for
 -- the long context.
 local function list_models(ctx)
-  local headers = { ["anthropic-version"] = API_VERSION }
-  for name, value in pairs(ctx.headers) do
-    headers[name] = value
-  end
-  local data, err = request(MODELS_URL, { headers = headers })
+  local data, err = request(MODELS_URL, { headers = api_headers(ctx) })
   if not data then
     return nil, err
   end
@@ -160,7 +164,8 @@ end
 
 local function usage_limit(limit)
   local model = list(list(limit.scope).model).display_name
-  local labels = { session = "Current session", weekly_all = "Current week (all models)", weekly_scoped = "Current week" }
+  local labels =
+    { session = "Current session", weekly_all = "Current week (all models)", weekly_scoped = "Current week" }
   local label = labels[limit.kind] or limit.kind
   return {
     label = limit.kind == "weekly_scoped" and model and (label .. " (" .. model .. ")") or label,
@@ -180,11 +185,7 @@ end
 
 -- The subscription's rolling windows, as maki's own Anthropic provider reads them.
 local function fetch_usage(ctx)
-  local headers = { ["anthropic-version"] = API_VERSION }
-  for name, value in pairs(ctx.headers) do
-    headers[name] = value
-  end
-  local data, err = request(USAGE_URL, { headers = headers })
+  local data, err = request(USAGE_URL, { headers = api_headers(ctx) })
   if not data then
     return nil, err
   end

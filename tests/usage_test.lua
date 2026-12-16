@@ -6,19 +6,51 @@ package.path = root .. "/lua/?.lua;" .. package.path
 local NIL = coroutine.create(function() end)
 local last_request
 local reply
+local registered
 
 maki = {
-  base64 = { encode = function() return "" end },
-  fs = { read_bytes = function() return nil, "no randomness in tests" end },
-  json = {
-    decode = function() return reply end,
-    encode = function(value) return value end,
+  base64 = {
+    encode = function()
+      return ""
+    end,
   },
-  net = { request = function(url, opts) last_request = { url, opts }; return { status = 200, body = "" } end },
+  fs = {
+    read_bytes = function()
+      return nil, "no randomness in tests"
+    end,
+  },
+  json = {
+    decode = function()
+      return reply
+    end,
+    encode = function(value)
+      return value
+    end,
+  },
+  net = {
+    request = function(url, opts)
+      last_request = { url, opts }
+      return { status = 200, body = "" }
+    end,
+  },
   provider = {
-    register = function(spec) registered = spec end,
-    http_error = function(res) return res end,
-    auth = { get = function() return nil end, set = function() return true end, clear = function() return true end },
+    register = function(spec)
+      registered = spec
+    end,
+    http_error = function(res)
+      return res
+    end,
+    auth = {
+      get = function()
+        return nil
+      end,
+      set = function()
+        return true
+      end,
+      clear = function()
+        return true
+      end,
+    },
   },
 }
 
@@ -27,7 +59,7 @@ local ctx = { slug = "claude", headers = { authorization = "Bearer t" } }
 
 -- The window layout, the one maki's own Anthropic provider tests with.
 reply = {
-  five_hour = { utilization = 14, resets_at = "2026-02-06T22:00:00+00:00" },
+  five_hour = { utilization = 14, resets_at = "2026-02-06T22:00:00.123456+00:00" },
   seven_day = { utilization = 2.4, resets_at = "2026-02-09T00:00:00+00:00" },
   seven_day_opus = { utilization = 35.5, resets_at = NIL },
   seven_day_sonnet = NIL,
@@ -67,7 +99,8 @@ assert(limits[2].label == "Current week (Opus)" and limits[2].percentage == 51)
 assert(limits[3].label == "Usage credits" and limits[3].percentage == 12 and limits[3].detail == "$12.50 spent")
 
 -- A foreign currency on the older credits meter.
-reply = { extra_usage = { is_enabled = true, utilization = 2, used_credits = 500, currency = "EUR", decimal_places = 2 } }
+reply =
+  { extra_usage = { is_enabled = true, utilization = 2, used_credits = 500, currency = "EUR", decimal_places = 2 } }
 usage = registered.fetch_usage(ctx)
 assert(usage.limits[1].detail == "5.00 EUR spent", usage.limits[1].detail)
 
@@ -80,7 +113,12 @@ assert(usage and #usage.limits == 0)
 reply = {
   data = {
     { id = "claude-a", max_input_tokens = 200000, max_tokens = 32000, capabilities = NIL },
-    { id = "claude-b", max_input_tokens = 1000000, max_tokens = 64000, capabilities = { thinking = { supported = true } } },
+    {
+      id = "claude-b",
+      max_input_tokens = 1000000,
+      max_tokens = 64000,
+      capabilities = { thinking = { supported = true } },
+    },
     { id = "claude-c", capabilities = { thinking = { supported = NIL }, image_input = { supported = true } } },
   },
 }

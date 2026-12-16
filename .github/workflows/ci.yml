@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: stylua
+        run: nix develop -c stylua --check plugin/ lua/ tests/
+      - name: luacheck
+        run: nix develop -c luacheck plugin/ lua/ tests/
+      - name: nixfmt
+        run: nix develop -c nixfmt --check flake.nix
+      - name: actionlint
+        run: nix develop -c actionlint
+
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: tests
+        run: |
+          nix develop -c sh -ec '
+            lua tests/sha256_test.lua
+            lua tests/pkce_test.lua
+            lua tests/usage_test.lua
+          '

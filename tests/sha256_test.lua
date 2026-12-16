@@ -1,12 +1,23 @@
 -- Run with `lua tests/sha256_test.lua`. Stock Lua 5.4
 -- gets a bit32 shim; maki's Luau has the real one.
-bit32 = bit32 or {
-  band = function(a, b) return a & b & 0xFFFFFFFF end,
-  bxor = function(a, b, c) return (a ~ b ~ (c or 0)) & 0xFFFFFFFF end,
-  bnot = function(a) return (~a) & 0xFFFFFFFF end,
-  rshift = function(a, n) return (a >> n) & 0xFFFFFFFF end,
-  rrotate = function(a, n) return ((a >> n) | (a << (32 - n))) & 0xFFFFFFFF end,
-}
+bit32 = bit32
+  or {
+    band = function(a, b)
+      return a & b & 0xFFFFFFFF
+    end,
+    bxor = function(a, b, c)
+      return (a ~ b ~ (c or 0)) & 0xFFFFFFFF
+    end,
+    bnot = function(a)
+      return ~a & 0xFFFFFFFF
+    end,
+    rshift = function(a, n)
+      return (a >> n) & 0xFFFFFFFF
+    end,
+    rrotate = function(a, n)
+      return ((a >> n) | (a << (32 - n))) & 0xFFFFFFFF
+    end,
+  }
 local sha256 = dofile((arg[0]:match("^(.*)/") or ".") .. "/../lua/claude_oauth/sha256.lua")
 
 -- Digests from Python's hashlib, covering every padding boundary.
