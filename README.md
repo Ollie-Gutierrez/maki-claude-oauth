@@ -77,7 +77,7 @@ luacheck plugin/ lua/ tests/
 
 ## Credits
 
-Most of this provider is [bzzimmy/maki-claude](https://github.com/bzzimmy/maki-claude): of the 271 non-blank lines in `plugin/claude_oauth.lua`, 137 are that project's code verbatim, covering the OAuth and token refresh flow, the model list, and the login/logout hooks. This package adds the pure-Lua PKCE (the `lua/claude_oauth/sha256.lua` and `pkce.lua` modules, replacing the original's `openssl` call), the `/api/oauth/usage` support behind `/usage`, and packaging, tests, and CI.
+The provider is based on [bzzimmy/maki-claude](https://github.com/bzzimmy/maki-claude), with the pure-Lua PKCE, `/usage` support, and packaging added on top.
 
 ## Disclaimer
 
