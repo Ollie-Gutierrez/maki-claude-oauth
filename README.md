@@ -82,8 +82,3 @@ The provider is based on [bzzimmy/maki-claude](https://github.com/bzzimmy/maki-c
 ## Disclaimer
 
 Not affiliated with or endorsed by Anthropic. Use only with an account you are authorized to use.
-
-## License
-
-[MIT](LICENSE), with copyright shared between Ollie-Gutierrez and Ben Zimmermann in recognition of the above.
-
