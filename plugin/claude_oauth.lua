@@ -11,8 +11,8 @@ local IDENTITY = "You are Claude Code, Anthropic's official CLI for Claude."
 local CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
 local AUTHORIZE_URL = "https://claude.ai/oauth/authorize"
 local API_URL = "https://api.anthropic.com"
--- The provider origin: maki.net sends a browser user agent anywhere else, which
--- the token endpoint answers with a 429.
+-- The provider origin, the one host net_hosts admits. maki.net sends a browser
+-- user agent to the base_url a plugin declares, and the token endpoint takes it.
 local TOKEN_URL = API_URL .. "/v1/oauth/token"
 local MODELS_URL = API_URL .. "/v1/models?limit=1000"
 local USAGE_URL = API_URL .. "/api/oauth/usage"
@@ -37,7 +37,11 @@ end
 local function request(url, opts)
   local res, err = maki.net.request(url, opts)
   if not res then
-    return fail(UNREACHABLE, url .. " unreachable: " .. tostring(err))
+    -- Named as this plugin's, whatever maki asked for: a token, the model
+    -- list, usage or a chat request.
+    local message = url .. " unreachable: " .. tostring(err)
+    maki.log.error(SLUG .. ": " .. message)
+    return fail(UNREACHABLE, message)
   end
   if res.status < 200 or res.status >= 300 then
     return nil, maki.provider.http_error(res)

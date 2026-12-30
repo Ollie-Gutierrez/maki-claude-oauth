@@ -7,6 +7,8 @@ local NIL = coroutine.create(function() end)
 local last_request
 local reply
 local registered
+local failure
+local logged
 
 maki = {
   base64 = {
@@ -27,9 +29,17 @@ maki = {
       return value
     end,
   },
+  log = {
+    error = function(message)
+      logged = message
+    end,
+  },
   net = {
     request = function(url, opts)
       last_request = { url, opts }
+      if failure then
+        return nil, failure
+      end
       return { status = 200, body = "" }
     end,
   },
@@ -128,6 +138,16 @@ assert(#rows == 3)
 assert(rows[1].id == "claude-a" and rows[1].supports_thinking == false and rows[1].supports_vision == false)
 assert(rows[2].id == "claude-b-1m" and rows[2].context_window == 1000000 and rows[2].supports_thinking == true)
 assert(rows[3].context_window == nil and rows[3].supports_vision == true)
+
+-- An API that cannot be reached fails as its URL and cause, which the log
+-- carries under the plugin's name.
+failure = "dns error: lookup api.anthropic.com failed"
+usage, err = registered.fetch_usage(ctx)
+assert(usage == nil and err ~= nil)
+assert(err.status == 503, tostring(err.status))
+assert(err.body == "https://api.anthropic.com/api/oauth/usage unreachable: " .. failure, err.body)
+assert(logged == "claude: " .. err.body, logged)
+failure = nil
 
 -- RFC 3339 to epoch milliseconds, against known instants.
 local epoch_ms = require("claude_oauth.rfc3339")
